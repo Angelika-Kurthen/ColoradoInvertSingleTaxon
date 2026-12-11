@@ -5,6 +5,8 @@ This repository contains all data, scripts, and outputs associated with the manu
 Freshwater ecosystems are increasingly shaped by multiple interacting stressors, including climate-driven warming, hydropower-driven daily flow fluctuations (load-following or hydropeaking), and high-flow releases. To understand how these environmental stressors interact to influence aquatic macroinvertebrates, we developed five time-varying, stage-structured matrix population models for macroinvertebrate taxa in the Colorado River downstream of Glen Canyon Dam.
 Using these models, we simulated eight combinations of stressors (temperature regime, hydropeaking, high-flow events), projected standing biomass, and quantified taxon-specific responses. We found that temperature regime had a significant impact on all populations, multi-stressor interactions often produced nonlinear responses, the effect and response to those eight different simulations was taxon-dependent. 
 
+Please download the two data sets with drift and light trap data from the Colorado River downstream of Glen Canyon Dam released by the USGS in tandom with the manuscript, and move them into the data/ folder. 
+
 ## Repository Structure
 ```
 ColoradoInvertSingleTaxon/
