@@ -181,8 +181,6 @@ Logistic.Dens.Dependence <- function(Fecundity, K, N){
 Ricker.Dens.Dependence <- function(b, N, fecundity){
   f.rate <- fecundity * exp(-b * N)
   return(f.rate)}
-# b = 0.005
-#F_NZMS <- Ricker.Dens.Dependence(b, Total.N[t-1, iter], F_NZMS) 
 
 # beverton holt is Nt+1 = rNt/1-Nt(r-1)/K
 # it is supposed to be depensatory, so as t -> inf, Nt+1 -> K, BUT 
@@ -196,7 +194,6 @@ Bev.Holt.Dens.Dependence <- function(r, N, K, fecundity){
   }
 }
 
-# F_NZMS <- Bev.Holt.Dens.Dependence(r, Total.N[t-1, iter], K, F_NZMS)
 
 # growth.development tradeoff function 
 growth.development.tradeoff <- function(temp, thresholdtemp.min, thresholdtemp.max, min.rate, max.rate){  # m and b from y = mx+b 
@@ -229,21 +226,9 @@ mean.data.frame <- function(data, burnin, iteration){
   #repdf <- plyr::adply(data, c(1,2))
   names(repdf) <- c('timesteps', 'stage', 'rep', 'abund')
   repdf$timesteps <- as.numeric(as.character(repdf$timesteps))
-  
-  # totn <- plyr::adply(Total.N, c(1,2))
-  # names(totmesteps <- as.numeric(as.character(totn$timesteps))n) <- c('timesteps', 'rep', 'tot.abund')
-  # totn$ti
-  
-  # joining totn and repdf together
-  # repdf <- dplyr::left_join(totn, repdf)
-  
-  ## calculating relative abundance
-  # repdf <- mutate(repdf, rel.abund = abund/tot.abund)
-  repdf$timesteps <- as.factor(repdf$timesteps)
+ repdf$timesteps <- as.factor(repdf$timesteps)
   ## Taking mean results to cf w/ observed data'
-  
-  means.list<- repdf %>%
-    # select(-tot.abund) %>%
+    means.list<- repdf %>%
     dplyr::group_by(timesteps, rep) %>% # combining stages
     dplyr::summarise(abund = sum(abund)) %>%
     ungroup() %>%
@@ -285,7 +270,6 @@ average.yearly.flows <- function(flowdata, flow.column_name, date.column_name){
   outs$dts <- strptime(round(outs$dts), "%j") ###Note need to subtract 365 if larger than 365
   
   # order by date in chronological order#
-  #outs <- outs[order(outs$dts),]
   outs$dts <- as_date(outs$dts)
   return(outs)
 }
@@ -315,7 +299,6 @@ average.yearly.temp <- function(tempdata, temp.column_name, date.column_name){
   outs$dts <- strptime(round(outs$dts), "%j") ###Note need to subtract 365 if larger than 365
   
   # order by date in chronological order#
-  #outs <- outs[order(outs$dts),]
   outs$dts <- as_date(outs$dts)
   return(outs)
 }
@@ -327,7 +310,6 @@ rep.avg.year <- function(data, n, change.in.temp = 0, years.at.temp = 0){
   temp_seq <- do.call("rbind", replicate(n, data, simplify = FALSE))
   temp_seq$dts <- as.Date(temp_seq$dts)
   year(temp_seq$dts) <- rep(yr, each = 26) # want to make different years for each rep of the timestep
-  #temp_seq$Temperature <- temp_seq$Temperature + rep(change.in.temp, years.at.temp*26)
   return(temp_seq)
 }
 
@@ -343,6 +325,5 @@ hydropeaking.mortality <- function(lower, upper, hp){
   if (hp >= upper){
     int$value <- 0
   }
-  #H <- (1-int$value)*(1-hp)
   return(int$value)
 }
