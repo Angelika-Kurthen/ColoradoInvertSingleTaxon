@@ -34,18 +34,28 @@ temperature <-ggplot(temp, aes(x = as.Date(Date), y = X_00010_00003)) +
     axis.text.y = element_text(size = 15)
   )
 
-  
+
 #################################
 # Comparision of model output and empirical data
-source("ColoradoInvertSingleTaxon/Scripts/")
+source("ColoradoInvertSingleTaxon/Scripts/BAETValidation.R")
 source("ColoradoInvertSingleTaxon/Scripts/CHIR_Validation.R")
 source("ColoradoInvertSingleTaxon/Scripts/GAMM_Validation.R")
 source("ColoradoInvertSingleTaxon/Scripts/HYOSValidation.R")
 source("ColoradoInvertSingleTaxon/Scripts/NZMS_Validation.R")
-Fig1 <- ggarrange(NZMSts, BAETts, GAMMts,temperature, 
-          labels = c("a", "b", "c", "d"),
-          ncol = 2, nrow = 2, common.legend =F)
-ggsave(filename = "fig3.1.png", Fig1, device = "png", dpi = "retina", height = 9, width = 11)
+Fig1 <- ggarrange(NZMSts, BAETts, GAMMts,
+                  labels = c("a", "b", "c"),
+                  ncol = 2, nrow = 2, common.legend =F)
+ggsave(filename = "ColoradoInvertSingleTaxon/Results/Figure1.png", Fig1, device = "png", dpi = "retina", height = 9, width = 11)
+
+# raw empirical data
+FigRaw <- ggarrange(
+  NZMSraw, BAETraw, GAMMraw, 
+  labels = c("a", "b", "c"), 
+  ncol = 2, nrow = 2, 
+  common.legend = FALSE
+)
+ggsave(filename = "ColoradoInvertSingleTaxon/Results/FigureRaw.png", FigRaw, device = "png", dpi = "retina", height = 9, width = 11)
+
 
 
 # # hydropeaking intensity 
@@ -55,15 +65,15 @@ source("ColoradoInvertSingleTaxon/Scripts/NZMS_Hydropeaking.R")
 source("ColoradoInvertSingleTaxon/Scripts/GAMM_Hydropeaking.R")
 source("ColoradoInvertSingleTaxon/Scripts/CHIR_Hydropeaking.R")
 
-hyos_hydropeaking <- read_csv("hyos_hydropeaking_results.csv")
+hyos_hydropeaking <- read_csv("ColoradoInvertSingleTaxon/Data/hyos_hydropeaking_results.csv")
 hyos_hydropeaking$Taxa <- rep("HYOS", times = length(hyos_hydropeaking$Hydropeak))
-chir_hydropeaking <- read_csv("chir_hydropeaking_results.csv")
+chir_hydropeaking <- read_csv("ColoradoInvertSingleTaxon/Data/chir_hydropeaking_results.csv")
 chir_hydropeaking$Taxa <- rep("CHIR", times = length(chir_hydropeaking$Hydropeak))
-baet_hydropeaking_results <- read_csv("baet_hydropeaking_results.csv")
+baet_hydropeaking_results <- read_csv("ColoradoRiverInverts/ColoradoInvertSingleTaxon/Data/baet_hydropeaking_results.csv")
 baet_hydropeaking_results$Taxa <- rep("BAET", times = length(baet_hydropeaking_results$Hydropeak))
-nzms_hydropeaking <- read_csv("nzms_hydropeaking_results.csv")
+nzms_hydropeaking <- read_csv("ColoradoInvertSingleTaxon/Data/nzms_hydropeaking_results.csv")
 nzms_hydropeaking$Taxa <- rep("NZMS", times = length(nzms_hydropeaking$Hydropeak))
-gamm_hydropeaking <- read_csv("gamm_hydropeaking_results.csv")
+gamm_hydropeaking <- read_csv("ColoradoInvertSingleTaxon/Data/gamm_hydropeaking_results.csv")
 gamm_hydropeaking$Taxa <- rep("GAMM", times = length(gamm_hydropeaking$Hydropeak))
 #Hydro_Abund <- as.data.frame(rbind(BAET_hyd_means, HYOS_hyd_means, NZMS_hyd_means, CHIR_hyd_means, GAMM_hyd_means))
 Hydro_Abund <- as.data.frame(rbind(baet_hydropeaking_results, hyos_hydropeaking, nzms_hydropeaking, chir_hydropeaking, gamm_hydropeaking))
@@ -71,14 +81,8 @@ Hydro_Abund <- as.data.frame(rbind(baet_hydropeaking_results, hyos_hydropeaking,
 Hydro_Abund$Hydropeak <- as.numeric(Hydro_Abund$Hydropeak)
 
 # make sure in the correct format
+taxa_offsets <- c(BAET = 0, CHIR = -0.01, GAMM = 0, HYOS = 0.001, NZMS = 0)
 
-taxa_offsets <- c("Baetidae" = 0,
-                  "Chironomidae" = -0.01,
-                  "G. lacustris" = 0,
-                  "Hydropsyche" = 0.001,
-                  "P. antipodarum" = 0)
-
-# Add offset column to both datasets
 Hydro_Abund <- Hydro_Abund %>%
   mutate(Hydropeak_offset = Hydropeak + taxa_offsets[(Taxa)])
 
@@ -86,8 +90,21 @@ Hydro_Abund$MeanAbund <- as.numeric(Hydro_Abund$MeanAbund)
 Hydro_Abund$SdAbund <- as.numeric(Hydro_Abund$SdAbund)
 Hydro_Abund$Taxa <- as.factor(Hydro_Abund$Taxa)
 
-first_zero <- first_zero %>%
+Hydro_Abund <- Hydro_Abund %>%
+  mutate(
+    log_abund = log(pmax(MeanAbund, 1)),
+    log_lo    = log(pmax(MeanAbund - SdAbund, 1)),
+    log_hi    = log(pmax(MeanAbund + SdAbund, 1))
+  )
+
+
+first_zero <- Hydro_Abund %>%
+  filter(MeanAbund == 0) %>%
+  group_by(Taxa) %>%
+  slice_min(Hydropeak, n = 1, with_ties = FALSE) %>%
+  ungroup() %>%
   mutate(Hydropeak_offset = Hydropeak + taxa_offsets[(Taxa)])
+
 
 hyd_abund <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(MeanAbund), group = Taxa, color = Taxa)) +
   geom_line(linewidth = 1, alpha = 0.8) +
@@ -100,8 +117,8 @@ hyd_abund <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(MeanAb
   scale_y_continuous(breaks = scales::pretty_breaks(n = 4), limits = c(0, 11), expand = c(0, 0)) +
   scale_color_manual(
     name = "Taxon",
-    labels = c(expression(paste(italic("Baetidae")," spp.")),
-               expression(paste(italic("Chironomidae"), " spp.")),
+    labels = c(expression(paste("Baetidae spp.")),
+               expression(paste("Chironomidae spp.")),
                expression(italic("G. lacustris")),
                expression(paste(italic("Hydropsyche"), " spp.")),
                expression(italic("P. antipodarum"))),
@@ -117,13 +134,6 @@ hyd_abund <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(MeanAb
         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
 
 
-# read in mean timestep biomass data
-#Hydro_TS_Biomass <- rbind(BAET_hyd_size, HYOS_hyd_size, NZMS_hyd_size, CHIR_hyd_size, GAMM_hyd_size)
-# make sure in correct format
-# Hydro_TS_Biomass$hydropeak <- as.numeric(Hydro_TS_Biomass$hydropeak)
-# Hydro_TS_Biomass$sizemeans <- as.numeric(Hydro_TS_Biomass$sizemeans)
-# Hydro_TS_Biomass$sizesd <- as.numeric(Hydro_TS_Biomass$sizesd)
-# Hydro_TS_Biomass$V4 <- as.factor(Hydro_TS_Biomass$V4)
 #plot
 hyd_ts <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(SizeMean), group = Taxa, color = Taxa)) +
   geom_line(linewidth = 1, alpha = 0.8) +
@@ -136,8 +146,8 @@ hyd_ts <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(SizeMean)
   scale_y_continuous(breaks = scales::pretty_breaks(n = 4), limits = c(0, 12), expand = c(0, 0)) +
   scale_color_manual(
     name = "Taxon",
-    labels = c(expression(paste(italic("Baetidae")," spp.")),
-               expression(paste(italic("Chironomidae"), " spp.")),
+    labels = c(expression(paste("Baetidae spp.")),
+               expression(paste("Chironomidae spp.")),
                expression(italic("G. lacustris")),
                expression(paste(italic("Hydropsyche"), " spp.")),
                expression(italic("P. antipodarum"))),
@@ -172,8 +182,8 @@ Hyd_yr <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(S3Yrprod 
   scale_y_continuous(breaks = scales::pretty_breaks(n = 4), limits = c(0, 11), expand = c(0, 0)) +
   scale_color_manual(
     name = "Taxon",
-    labels = c(expression(paste(italic("Baetidae")," spp.")),
-               expression(paste(italic("Chironomidae"), " spp.")),
+    labels = c(expression(paste("Baetidae spp.")),
+               expression(paste("Chironomidae spp.")),
                expression(italic("G. lacustris")),
                expression(paste(italic("Hydropsyche"), " spp.")),
                expression(italic("P. antipodarum"))),
@@ -188,10 +198,10 @@ Hyd_yr <- ggplot(data = Hydro_Abund, aes(x = Hydropeak_offset, y = log(S3Yrprod 
   theme(text = element_text(size = 14), axis.text.x = element_text(hjust = 1, size = 12.5),
         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
 
-Fig3.8 <- ggarrange(hyd_abund, hyd_ts, Hyd_yr,
-          labels = c("a", "b", "c"),
-          ncol = 3, nrow = 1, common.legend = T)
-ggsave("Fig3.8.png", plot = Fig3.8, device = "png", dpi = "retina", width = 8, height = 6, units = c("in"))
+Fig3 <- ggarrange(hyd_abund, hyd_ts, Hyd_yr,
+                  labels = c("a", "b", "c"),
+                  ncol = 3, nrow = 1, common.legend = T)
+ggsave("ColoradoInvertSingleTaxon/Results/Figure3.png", plot = Fig3, device = "png", dpi = "retina", width = 8, height = 6, units = c("in"))
 
 ##################################################
 # Plots for different temperature scenarios
@@ -322,8 +332,8 @@ chir_surv <- ggplot(data = CHIRSurvRate, aes(x = Temp, y = Survival, color = "Ta
         axis.text.y = element_text(size = 13),legend.position = "bottom", legend.key = element_rect(fill = "transparent"))
 
 tempsurv_plot <- ggarrange(nzms_surv, baet_surv, gamm_surv, hyos_surv, chir_surv,  
-          labels = c("a", "b", "c", "d", "e"),
-          ncol = 3, nrow = 2, common.legend =F)
+                           labels = c("a", "b", "c", "d", "e"),
+                           ncol = 3, nrow = 2, common.legend =F)
 
 ggsave("TempSurvPlot.png", plot = tempsurv_plot, device = "png", width = 14, height = 12, dpi = "retina")
 
@@ -331,6 +341,7 @@ ggsave("TempSurvPlot.png", plot = tempsurv_plot, device = "png", width = 14, hei
 ##############################################
 # Hydropysche spp Scenario
 hyos_abund <- read_csv("ColoradoInvertSingleTaxon/Data/HYOS_temp_abund.csv")
+hyos_pc <- read_csv("ColoradoInvertSingleTaxon/Data/HYOS_temp_percapita.csv")
 hyos_pc <- read_csv("ColoradoInvertSingleTaxon/Data/HYOS_temp_percapita.csv")
 hyos_biomass <- read_csv("ColoradoInvertSingleTaxon/Data/HYOS_temp_biomass.csv")
 hyos_abund_sp <- read_csv("ColoradoInvertSingleTaxon/Data/HYOS_temp_abund_spike.csv")
@@ -397,7 +408,7 @@ label.names <- c(
   "Temperature +\nSpike + Hydropeaking + HFE"
 )
 
-hyos_abund_combo$abundance <- scale(hyos_abund_combo$abundance)
+hyos_abund_combo$abundance <- as.numeric(scale(hyos_abund_combo$abundance))
 hyos_abund_combo$source <- ordered(hyos_abund_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -408,18 +419,18 @@ hyos_abund_combo$source <- ordered(hyos_abund_combo$source, levels = c(
   "Temperature & hydropeaking & HFE", 
   "Temperature & spike & hydropeaking & HFE"))  
 hyos_means_df_abund <- hyos_abund_combo %>%
-  group_by(source, temperature) %>%
-  summarise(mean_abund = mean(abundance), .groups = "drop") %>%
-  mutate(is_min = mean_abund == min(mean_abund)) %>%
-  ungroup()
+  dplyr::group_by(source, temperature) %>%
+  dplyr::summarise(mean_abund = mean(abundance), .groups = "drop") %>%
+  dplyr::mutate(is_min = mean_abund == min(mean_abund)) %>%
+  dplyr::ungroup()
 
 
 h.abund <- ggplot(data = hyos_abund_combo, aes(y = abundance, x = as.factor(temperature), color = source, group = source)) +
   stat_summary(fun.data = mean_sdl, geom = "errorbar", linewidth = 0.75, width = 0.2, 
                position = position_dodge(0.5), show.legend = F) +
   geom_point(data = hyos_means_df_abund, aes(x = as.factor(temperature), 
-                                               y = mean_abund, shape = is_min, 
-                                               stroke = 1, color = source, group = source), 
+                                             y = mean_abund, shape = is_min, 
+                                             stroke = 1, color = source, group = source), 
              size = 3, position = position_dodge(0.5), show.legend = FALSE) + # make extinct values a star
   scale_shape_manual(values = c("TRUE" = 8, "FALSE" = 16)) +  
   scale_x_discrete(labels=c("1" = "Baseline", "1.1" = "+10%",
@@ -432,7 +443,7 @@ h.abund <- ggplot(data = hyos_abund_combo, aes(y = abundance, x = as.factor(temp
   theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12), 
         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
 # hyos biomass
-hyos_biomass_combo$biomass <- scale(hyos_biomass_combo$biomass)
+hyos_biomass_combo$biomass <- as.numeric(scale(hyos_biomass_combo$biomass))
 hyos_biomass_combo$source <- ordered(hyos_biomass_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -447,10 +458,10 @@ library(ggplot2)
 
 # group means
 hyos_means_df_biomass <- hyos_biomass_combo %>%
-  group_by(source, temperature) %>%
-  summarise(mean_biomass = mean(biomass), .groups = "drop") %>%
-  mutate(is_min = mean_biomass == min(mean_biomass)) %>%
-  ungroup()
+  dplyr::group_by(source, temperature) %>%
+  dplyr::summarise(mean_biomass = mean(biomass), .groups = "drop") %>%
+  dplyr::mutate(is_min = mean_biomass == min(mean_biomass)) %>%
+  dplyr::ungroup()
 
 h.biomass <- ggplot(data = hyos_biomass_combo, aes(y = biomass, x = as.factor(temperature), color = source, group = source)) +
   stat_summary(fun.data = mean_sdl, geom = "errorbar", linewidth = 0.75, width = 0.2,
@@ -486,10 +497,10 @@ caddis_grob.pc <- rasterGrob(caddis, x = 0.7, y = 0.85, width = 0.135, height = 
 
 # Overlay the image on the plot
 h.fig <- ggdraw() +
-  draw_plot(h_plot) +
-  draw_grob(caddis_grob)
+  draw_plot(h_plot) #+
+#draw_grob(caddis_grob)
 
-ggsave("hfig.png", plot = h.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
+ggsave("ColoradoInvertSingleTaxon/Results/Figure5.png", plot = h.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
 
 h.pc <- ggplot(data = hyos_pc_combo, aes(x = as.factor(temperature), y = percapita, group = source, linetype = source,color = source))+
   stat_summary(fun.data = mean_sdl, geom = "errorbar", linewidth = 0.75, width = 0.2) +
@@ -503,9 +514,10 @@ h.pc <- ggplot(data = hyos_pc_combo, aes(x = as.factor(temperature), y = percapi
                                            "Temperature +\nSpike"), values= c("#56B4E9", "#365C8DFF"))+
   xlab("Temperature")+
   guides(color=guide_legend(title="Scenario"))+
+  scale_linetype_discrete(guide = "none") +
   labs(y="Adult Biomass (mg)", title = expression(paste(italic("Hydropsyche"), " spp.")))+
-  theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12.5), 
-        axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, angle=45, size = 14), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 # h.pc <- ggdraw() +
 #   draw_plot(h.pc) +
 #   draw_grob(caddis_grob.pc)
@@ -561,7 +573,7 @@ baet_pc_combo <- bind_rows(
   baet_pc_sp %>% mutate(source = "Temperature & spike"),
 )
 
-baet_abund_combo$abundance <- scale(baet_abund_combo$abundance) 
+baet_abund_combo$abundance <- as.numeric(scale(baet_abund_combo$abundance)) 
 baet_abund_combo$source <- ordered(baet_abund_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -572,10 +584,10 @@ baet_abund_combo$source <- ordered(baet_abund_combo$source, levels = c(
   "Temperature & hydropeaking & HFE", 
   "Temperature & spike & hydropeaking & HFE"))  
 baet_means_df_abund <- baet_abund_combo %>%
-  group_by(source, temperature) %>%
-  summarise(mean_abund = mean(abundance), .groups = "drop") %>%
-  mutate(is_min = mean_abund == min(mean_abund)) %>%
-  ungroup()
+  dplyr::group_by(source, temperature) %>%
+  dplyr::summarise(mean_abund = mean(abundance), .groups = "drop") %>%
+  dplyr::mutate(is_min = mean_abund == min(mean_abund)) %>%
+  dplyr::ungroup()
 
 
 b.abund <- ggplot(data = baet_abund_combo, aes(y = abundance, x = as.factor(temperature), color = source, group = source)) +
@@ -586,7 +598,7 @@ b.abund <- ggplot(data = baet_abund_combo, aes(y = abundance, x = as.factor(temp
                                              stroke = 1, color = source, group = source), 
              size = 3, position = position_dodge(0.5), show.legend = FALSE) + # make extinct values a star
   scale_shape_manual(values = c("TRUE" = 8, "FALSE" = 16)) +    scale_x_discrete(labels=c("1" = "Baseline", "1.1" = "+10%",
-                            "1.2" = "+20%", "1.5" = "+50%"))+
+                                                                                          "1.2" = "+20%", "1.5" = "+50%"))+
   theme(axis.text.x = element_text(angle=45, vjust = 1, hjust=1))+
   theme_bw()+
   scale_color_manual(name = " ", labels=label.names, values=paired.colors)+
@@ -595,7 +607,7 @@ b.abund <- ggplot(data = baet_abund_combo, aes(y = abundance, x = as.factor(temp
   theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12), 
         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
 # baet biomass
-baet_biomass_combo$biomass <- scale(baet_biomass_combo$biomass)
+baet_biomass_combo$biomass <- as.numeric(scale(baet_biomass_combo$biomass))
 baet_biomass_combo$source <- ordered(baet_biomass_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -607,10 +619,10 @@ baet_biomass_combo$source <- ordered(baet_biomass_combo$source, levels = c(
   "Temperature & spike & hydropeaking & HFE"))
 
 baet_means_df_biomass <- baet_biomass_combo %>%
-  group_by(source, temperature) %>%
-  summarise(mean_biomass = mean(biomass), .groups = "drop") %>%
-  mutate(is_min = mean_biomass == min(mean_biomass)) %>%
-  ungroup()
+  dplyr::group_by(source, temperature) %>%
+  dplyr::summarise(mean_biomass = mean(biomass), .groups = "drop") %>%
+  dplyr::mutate(is_min = mean_biomass == min(mean_biomass)) %>%
+  dplyr::ungroup()
 
 b.biomass <- ggplot(data = baet_biomass_combo, aes(y = biomass, x = as.factor(temperature), color = source, group = source)) +
   stat_summary(fun.data = mean_sdl, geom = "errorbar", linewidth = 0.75, width = 0.2, 
@@ -646,10 +658,10 @@ mayfly_grob.pc <- rasterGrob(mayfly, x = 0.9, y = 0.85, width = 0.135, height = 
 
 # Overlay the image on the plot
 b.fig <- ggdraw() +
-  draw_plot(b_plot) +
-  draw_grob(mayfly_grob)
+  draw_plot(b_plot) #+
+#draw_grob(mayfly_grob)
 
-ggsave("bfig.png", plot = b.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
+ggsave("ColoradoInvertSingleTaxon/Results/Figure4.png", plot = b.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
 
 
 baet_pc_combo <- bind_rows(
@@ -668,8 +680,8 @@ b.pc <- ggplot(data = baet_pc_combo, aes(x = as.factor(temperature), y = percapi
                                            "Temperature +\nSpike"), values= c("#56B4E9", "#365C8DFF"))+
   xlab("Temperature")+
   labs(y="Adult Biomass (mg)", title = expression(paste(italic("Baetidae"), " spp.")))+
-  theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12.5), 
-        axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, angle=45, size = 15), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 # b.pc <- ggdraw() +
 #   draw_plot(b.pc) +
 #   draw_grob(mayfly_grob.pc)
@@ -727,7 +739,7 @@ chir_pc_combo <- bind_rows(
   #chir_pc_hfe_sp %>% mutate(source = "Temperature & spike & HFE")
 )
 
-chir_abund_combo$abundance <- scale(chir_abund_combo$abundance) 
+chir_abund_combo$abundance <- as.numeric(scale(chir_abund_combo$abundance)) 
 chir_abund_combo$source <- ordered(chir_abund_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -791,9 +803,9 @@ chiro_grob.pc <- rasterGrob(chiro, x = 0.92, y = 0.85, width = 0.135, height = 0
 
 # Overlay the image on the plot
 c.fig <- ggdraw() +
-  draw_plot(c_plot) +
-  draw_grob(chiro_grob)
-ggsave("cfig.png", plot = c.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
+  draw_plot(c_plot) #+
+#draw_grob(chiro_grob)
+ggsave("ColoradoInvertSingleTaxon/Results/Figure6.png", plot = c.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
 
 
 chir_pc_combo <- bind_rows(
@@ -813,8 +825,8 @@ c.pc <- ggplot(data = chir_pc_combo, aes(x = as.factor(temperature), y = percapi
                                            "Temperature +\nSpike"), values= c("#56B4E9", "#365C8DFF"))+
   xlab("Temperature")+
   labs(y="Adult Biomass (mg)", title = expression(paste(italic("Chironomidae"), " spp.")))+
-  theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12.5), 
-        axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, angle=45, size = 14), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 
 # c.pc <- ggdraw() +
 #   draw_plot(c.pc) +
@@ -870,7 +882,7 @@ gamm_pc_combo <- bind_rows(
   gamm_pc_sp %>% mutate(source = "Temperature & spike")
 )
 
-gamm_abund_combo$abundance <- scale(gamm_abund_combo$abundance)
+gamm_abund_combo$abundance <- as.numeric(scale(gamm_abund_combo$abundance))
 gamm_abund_combo$source <- ordered(gamm_abund_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -882,10 +894,10 @@ gamm_abund_combo$source <- ordered(gamm_abund_combo$source, levels = c(
   "Temperature & spike & hydropeaking & HFE"))  
 
 gamm_means_df_abund <- gamm_abund_combo %>%
-  group_by(source, temperature) %>%
-  summarise(mean_abund = mean(abundance), .groups = "drop") %>%
-  mutate(is_min = mean_abund == min(mean_abund)) %>%
-  ungroup()
+  dplyr::group_by(source, temperature) %>%
+  dplyr::summarise(mean_abund = mean(abundance), .groups = "drop") %>%
+  dplyr::mutate(is_min = mean_abund == min(mean_abund)) %>%
+  dplyr::ungroup()
 
 
 g.abund <- ggplot(data = gamm_abund_combo, aes(y = abundance, x = as.factor(temperature), color = source, group = source)) +
@@ -907,7 +919,7 @@ g.abund <- ggplot(data = gamm_abund_combo, aes(y = abundance, x = as.factor(temp
         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
 
 # gamm biomass
-gamm_biomass_combo$biomass <- scale(gamm_biomass_combo$biomass)
+gamm_biomass_combo$biomass <- as.numeric(scale(gamm_biomass_combo$biomass))
 gamm_biomass_combo$source <- ordered(gamm_biomass_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -919,10 +931,10 @@ gamm_biomass_combo$source <- ordered(gamm_biomass_combo$source, levels = c(
   "Temperature & spike & hydropeaking & HFE"))  
 
 gamm_means_df_biomass <- gamm_biomass_combo %>%
-  group_by(source, temperature) %>%
-  summarise(mean_biomass = mean(biomass), .groups = "drop") %>%
-  mutate(is_min = mean_biomass == min(mean_biomass)) %>%
-  ungroup()
+  dplyr::group_by(source, temperature) %>%
+  dplyr::summarise(mean_biomass = mean(biomass), .groups = "drop") %>%
+  dplyr::mutate(is_min = mean_biomass == min(mean_biomass)) %>%
+  dplyr::ungroup()
 
 g.biomass <- ggplot(data = gamm_biomass_combo, aes(y = biomass, x = as.factor(temperature), color = source, group = source)) +
   stat_summary(fun.data = mean_sdl, geom = "errorbar", linewidth = 0.75, width = 0.2, 
@@ -958,10 +970,10 @@ gamm_grob.pc <- rasterGrob(gamm, x = 0.9, y = 0.85, width = 0.135, height = 0.13
 
 # Overlay the image on the plot
 g.fig <- ggdraw() +
-  draw_plot(g_plot) +
-  draw_grob(gamm_grob)
+  draw_plot(g_plot) #+
+#draw_grob(gamm_grob)
 
-ggsave("gfig.png", plot = g.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
+ggsave("ColoradoInvertSingleTaxon/Results/Figure7.png", plot = g.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
 
 
 g.pc <- ggplot(data = gamm_pc_combo, aes(x = as.factor(temperature), y = percapita, group = source, linetype = source, color = source))+
@@ -976,15 +988,14 @@ g.pc <- ggplot(data = gamm_pc_combo, aes(x = as.factor(temperature), y = percapi
                                            "Temperature +\nSpike"), values= c("#56B4E9", "#365C8DFF"))+
   xlab("Temperature")+
   labs(y="Proportion Adult", title = expression(paste(italic("G. lacustris"))))+
-  theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12.5), 
-        axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, angle=45, size = 14), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 # 
 # g.pc <- ggdraw() +
 #   draw_plot(g.pc) +
 #   draw_grob(gamm_grob.pc)
 #############################################
 # NZMS Scenarios
-
 nzms_abund <- read_csv("ColoradoInvertSingleTaxon/Data/NZMS_temp_abund.csv")
 nzms_pc <- read_csv("ColoradoInvertSingleTaxon/Data/NZMS_temp_percapita.csv")
 nzms_biomass <- read_csv("ColoradoInvertSingleTaxon/Data/NZMS_temp_biomass.csv")
@@ -1034,7 +1045,7 @@ nzms_pc_combo <- bind_rows(
   nzms_pc_sp %>% mutate(source = "Temperature & spike")
 )
 
-nzms_abund_combo$abundance <- scale(nzms_abund_combo$abundance)
+nzms_abund_combo$abundance <- as.numeric(scale(nzms_abund_combo$abundance))
 nzms_abund_combo$source <- ordered(nzms_abund_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -1059,7 +1070,7 @@ n.abund <- ggplot(data = nzms_abund_combo, aes(y = abundance, x = as.factor(temp
   theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12), 
         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
 # nzms biomass
-nzms_biomass_combo$biomass <- scale(nzms_biomass_combo$biomass)
+nzms_biomass_combo$biomass <- as.numeric(scale(nzms_biomass_combo$biomass))
 nzms_biomass_combo$source <- ordered(nzms_biomass_combo$source, levels = c(
   "Temperature", 
   "Temperature & spike", 
@@ -1099,10 +1110,10 @@ nzms_grob.pc <- rasterGrob(nzms, x = 0.9, y = 0.85, width = 0.135, height = 0.13
 
 # Overlay the image on the plot
 n.fig <- ggdraw() +
-  draw_plot(n_plot) +
-  draw_grob(nzms_grob)
+  draw_plot(n_plot) #+
+#draw_grob(nzms_grob)
 
-ggsave("nfig.png", plot = n.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
+ggsave("ColoradoInvertSingleTaxon/Results/Figure8.png", plot = n.fig, device = "png", width = 8.44, height = 6, units = c("in"), dpi = "retina")
 
 
 n.pc <- ggplot(data = nzms_pc_combo, aes(x = as.factor(temperature), y = percapita, group = source, linetype = source, color = source))+
@@ -1116,8 +1127,8 @@ n.pc <- ggplot(data = nzms_pc_combo, aes(x = as.factor(temperature), y = percapi
                                            "Temperature +\nSpike"), values= c("#56B4E9", "#365C8DFF"))+
   xlab("Temperature")+
   labs(y="Proportion Adult", title = expression(paste(italic("P. antipodarum"))))+
-  theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, angle=45, size = 12.5), 
-        axis.text.y = element_text(size = 13), legend.key = element_rect(color = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, angle=45, size = 14), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(color = "transparent"))
 
 
 # n.pc <- ggdraw() +
@@ -1149,8 +1160,8 @@ regime <- ggplot(data = temperature.regime, aes(x = as.Date(dts), y = Temperatur
   scale_color_manual(name = "Warming Regime", labels=c("+10%", "+20%", "+50%", "Baseline"), values=c("#abd9e9", "#fdae61","#d7191c","#2c7bb6"))+
   scale_x_date(date_labels="%b", date_breaks  ="4 month")+
   xlab("")+
-  theme(text = element_text(size = 11), axis.text.x = element_text(hjust = 1, size = 10, angle = 0), 
-        axis.text.y = element_text(size = 10), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, size = 14, angle = 0), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 
 
 temp <- readNWISdv("09380000", "00010", "2007-10-01", "2023-05-01")
@@ -1182,8 +1193,8 @@ spikeregime <- ggplot(data = temperature.regime2, aes(x = as.Date(dts), y = Temp
   scale_color_manual(name = "Warming Regime", labels=c("+10%", "+20%", "+50%", "Baseline"), values=c("#abd9e9", "#fdae61","#d7191c","#2c7bb6"))+
   scale_x_date(date_labels="%b", date_breaks  ="4 month")+
   xlab("")+
-  theme(text = element_text(size = 11), axis.text.x = element_text(hjust = 1, size = 10, angle = 0), 
-        axis.text.y = element_text(size = 10), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, size = 14, angle = 0), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 
 temp_combo <- bind_rows(
   temperature.regime %>% mutate(source = "Temperature"),
@@ -1201,13 +1212,13 @@ regimes <- ggplot(data = temp_combo, aes(x = as.Date(dts), y = Temperature, colo
   xlab("Date")+
   labs(title = "Temperature")+
   guides(linetype="none")+
-  theme(text = element_text(size = 13), axis.text.x = element_text(hjust = 1, size = 12.5, angle = 0), 
-        axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
+  theme(text = element_text(size = 16), axis.text.x = element_text(hjust = 1, size = 14, angle = 0), 
+        axis.text.y = element_text(size = 16), legend.key = element_rect(fill = "transparent"))
 
 
-Fig2.2 <- wrap_plots(b.pc, h.pc, c.pc, g.pc, n.pc, regimes)+
-   plot_layout(guides = 'collect', nrow = 3)+
+Fig2 <- wrap_plots(b.pc, h.pc, c.pc, g.pc, n.pc, regimes)+
+  plot_layout(guides = 'collect', nrow = 3)+
   plot_annotation(tag_levels = 'a')
 
-ggsave("fig2.2.png", Fig2.2, device = "png", height = 11, width = 15, unit = c("in"), dpi = "retina")
+ggsave("ColoradoInvertSingleTaxon/Results/Figure2.png", Fig2, device = "png", height = 11, width = 15, unit = c("in"), dpi = "retina")
 
