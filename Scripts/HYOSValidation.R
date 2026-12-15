@@ -37,12 +37,9 @@ simtemp <- simtemp %>% group_by(Date) %>% dplyr::summarise(Temperature = mean(Te
 
 temp$Temperature[which(is.na(temp$Temperature)==T)] <- simtemp$Temperature[yday(temp$Date[which(is.na(temp$Temperature)==T)])]
 temp <-temp[order(temp$Date),]
-temps <- TimestepTemperature(temp) # intermittantly missing data until  2000-12-26 
+temps <- TimestepTemperature(temp) 
+
 # load discharge data from above Diamond Creek Confluence (RM226)
-# now for the issues of NAs, need to add in averages 
-
-# that is our filled in temperature data
-
 discharge <- readNWISdv("09404200", "00060", "2004-05-22", "2024-08-23")
 discharge <- full_join(discharge, all_dates)
 flow.magnitude <- TimestepDischarge(discharge, 85000)
