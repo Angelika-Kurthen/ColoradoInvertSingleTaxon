@@ -151,36 +151,25 @@ BAETmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       # Calculate how many timesteps emerging adults have matured
       t <- t
       emergetime <- append(emergetime, back.count.degreedays(t, 250, degreedays)) # value from Sweeney et al 2017
-      #   if (t < 7){
-      #     development <- append(development, delta[t-1]*(MaturationRate(devtime(temps$Temperature[t-1])/14)))
-      #   } else {
-      #   development <- append(development, development[t-delta[t]]*((MaturationRate(devtime(temps$Temperature[t-1])/14))/(MaturationRate(devtime(temps$Temperature[t-delta[t]])/14))))
-      #   }
-      # }
       #---------------------------------------------------------
       # Calculate fecundity per adult
       
       # we start by pulling fecundities from normal distribution
       # assuming 50 50 sex ration, 0.22 of egg masses 'dissapearred', and 0.2 desiccation because of rock drying
       F3 = (1104.4 * hydropeaking.mortality(0.0, 0.15, h = hp[t-1])) #* 0.78 * 0.65
-      #F3 = rnorm(1, mean = 1104.5, sd = 42.75) * 0.5  #Baetidae egg minima and maxima from Degrange, 1960, assuming 1:1 sex ratio and 50% egg mortality
+      #Baetidae egg minima and maxima from Degrange, 1960, assuming 1:1 sex ratio and 50% egg mortality
       
       # we can also relate fecundities to body mass.
       # Sweeney and Vannote 1980 have recorded dry body weight between 0.9 and 2.0 mg. 
       # That weight is related to fecundity Y = 614X - 300
       # we can "convert" emergetime to mg by multiplying to get dry weights between 0.9 - 2 mg, and then convert to fecunity
-      # Issue: this data is for Ephemerella spp, not Baetidae spp
-      # 
+
       
       if (t > 19) {
         size <- emergetime[t-1]
         sizelist <- append(sizelist, size)
         F3 <- ((200*size)+200) * hydropeaking.mortality(0.0, 0.15, h = hp[t-1]) #* 0.78 * 0.65
-        #F3 <- (57*size)+506 * 0.5 * hydropeaking.mortality(0.0, 0.2, h = hp[t-1]) * 0.78 * 0.65
       }
-      # size <- delta[t-1]
-      # sizelist <- append(sizelist, size)
-      # F3 <- F3 <- (41.86*size)+200 * 0.5 * hydropeaking.mortality(0.0, 0.2, h = hp[t-1]) * 0.78 * 0.65
       # #--------------------------------------------------
       # Calculate the disturbance magnitude-K relationship
       # Sets to 0 if below the Qmin
@@ -209,32 +198,7 @@ BAETmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       
       # development measures
       # in this function, we assume that if below the min temp threshold (9) no maturation occurs (slow maturation, large growth)
-      # if above the max temp threshold (15), no one remains more than 1 timestep in each stage (fast maturation, small growth)
-      
-      # # Probabilities of remaining in stages (when temps low, high prob of remaining)
-      #development measures (basically, if below 10C, no development, if between 10 and 12, follows a function, if above 12, prob of transition to next stage is 0.6395)
-      # 
-      # if (5 > temps$Temperature[t-1]) {
-      #   G1 <- 0.32/((emergetime[t-1])/2)
-      #   G2 <- G1
-      #   P1 <- 0.32*(1-1/(emergetime[t-1]/2))
-      #   P2 <- P1
-      #   }
-      # 
-      # if (temps$Temperature[t-1] > 21){
-      #   G1 <- 0.32/((emergetime[t-1]/2))
-      #   G2 <- G1
-      #   P1 <- 0.32*(1-1/((emergetime[t-1]/2)))
-      #   P2 <- P1
-      #   }
-      # 
-      # 
-      # if (5 <= temps$Temperature[t-1] & temps$Temperature[t-1] <= 21 & is.na(emergetime[t] == F)){
-      #   G1 <- 0.32/((emergetime[t-1])/2)
-      #   G2 <- G1
-      #   P1 <-0.32(1-(1/((emergetime[t-1])/2)))
-      #   P2 <- P1
-      # }
+
       if (9 > temps$Temperature[t-1]) {
         P1 <- (1-(1/9)) * TempSurvival[t-1]
         P2 <- P1 
@@ -260,23 +224,7 @@ BAETmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
         G2 <- G1
         P2 <- P1
       }
-      
-      
-      # if (5 <= temps$Temperature[t-1] & temps$Temperature[t-1] <= 21){
-      #   G1 <- 0.32/((delta[t-1]/2))
-      #   G2 <- G1
-      #   P1 <- 0.32*(1-1/(delta[t-1]/2))
-      #   P2 <- P1
-      # }
-      
-      
-      # #if temp dependent surival curve is know, we can also use that, applying either a) constant mortality to all stages or b) giving specific weights of survival to different stages
-      # if (7 <= temps$Temperature[t-1] & temps$Temperature[t-1] <= 25) G1 <- growth.development.tradeoff(temps$Temperature[t-1], 7, 25, 0.15, 0.25)
-      # if (7 <= temps$Temperature[t-1] & temps$Temperature[t-1] <= 25) G2 <- growth.development.tradeoff(temps$Temperature[t-1], 7, 25, 0.15, 0.25)
-      
-      # growth (if below 10C, no growth can occur - everything basically freezes, if between 10 and 11, prob of remaining in same stage = 0.6395, if above 13, prob of transition to next stage is 0 )
-      # P1 <- 0.55 - G1
-      # P2 <- 0.55 - G2
+
       #-----------------------------------------------
       # Create Lefkovitch Matrix
       
@@ -297,10 +245,8 @@ BAETmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       # mortality due to flooding follows N0 = Nz*e^-hQ
       #s1
       output.N.list[t, 1, iter] <- flood.mortality(output.N.list[t, 1, iter], k, h, Q[t-1], Qmin)
-      #s2Qt
+      #s2
       output.N.list[t,2,iter] <- flood.mortality(output.N.list[t,2,iter], k, h, Q[t-1], Qmin)
-      
-      #output.N.list[t,3,iter] <- flood.mortality(output.N.list[t,3,iter], k, h, Q[t-1], Qmin)
       
       flowmortlist <- append(flowmortlist, flood.mortality(1, k, h, Q[t-1], Qmin))
       
@@ -315,7 +261,6 @@ BAETmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
     } #-------------------------
     # End Inner Loop  
     #------------------------- 
-    #print(emergetime)
   } #----------------------
   # End Outer Loop
   #----------------------
@@ -334,65 +279,3 @@ BAETmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
     return(sizelist)
   }
 }
-#------------------
-# Analyzing Results
-#-------------------
-# summarizing iterations
-# 
-# out <- BAETmodel(flow.data = discharge, temp.data = temp, disturbanceK = 40000, baselineK = 10000, Qmin = 0.25, extinct = 50, iteration = 3, peaklist = 0, peakeach = length(temp$Temperature))
-# #
-# adults <-as.data.frame(cbind((temp$dts), out[1:length(temp$dts),3,1]))
-# colnames(adults) <- c("Time","Adult Baetidae")
-# adults$Time <- as.Date(as.POSIXct(adults$Time, origin = "1970-01-01"))
-# #
-# ## turning replist into a df
-# means.list.BAET <- mean.data.frame(out, burnin = 90, iteration = 3)
-# means.list.BAET <- cbind(means.list.BAET[1:length(means.list.BAET$mean.abund),], temp$dts[90:132])
-# means.list.BAET$`temp$dts` <- as.Date(means.list.BAET$`temp$dts`)
-# 
-# # note how boom and bust this model is - K is set to be 10,000 not 100,000
-# abund.trends.BAET <- ggplot(data = adults[90:131,], aes(x = Time,
-#                                        y = `Adult Baetidae`/10000, group = 1)) +
-#   geom_point()+
-#   # geom_ribbon(aes(ymin = mean.abund - 1.96 * se.abund,
-#   #                 ymax = mean.abund + 1.96 * se.abund),
-#   #             colour = 'transparent',
-#   #            alpha = .5,
-#   #             show.legend = FALSE) +
-#   geom_line(show.legend = FALSE) +
-#   ylab('Adult Baetis Abundance/ Baseline Reproductive Limit') +
-#   xlab('Timestep')+
-#   scale_x_date(date_labels="%B", date_breaks  ="4 months")+
-# theme(text = element_text(size = 14), axis.text.x = element_text(angle=45, hjust = 1, size = 12.5),
-#       axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
-# #
-# plot(out[80:105, 2], type = "b", xlab = "Timesteps Jan 1 to Dec 31", ylab = "BAET adult abundace (max on Aug 23 after prolonged warm period)" )
-# 
-# 
-# plot(adults$`Adult Baetidae`[90:130], adults$`Adult Baetidae`[91:131], type = "b", xlab = "Adult Baetids t", ylab = "Adult Baetids t+1")
-# #
-# ggplot(data = means.list.BAET, aes(x = `temp$dts`,
-#                           y = mean.abund/10000, group = 1)) +
-#   geom_point()+
-#   # geom_ribbon(aes(ymin = mean.abund - 1.96 * se.abund,
-#   #                 ymax = mean.abund + 1.96 * se.abund),
-#   #             colour = 'transparent',
-#   #            alpha = .5,
-#   #             show.legend = FALSE) +
-#   geom_line(show.legend = FALSE) +
-#   geom_line(aes(y = discharge[89:131]*10), color = "blue")+
-#   ylab('Baetis spp. Abundance/Reproductive Limit') +
-#   xlab('Timestep')+
-#   scale_x_date(date_labels="%B", date_breaks  ="4 months")+
-#   theme(text = element_text(size = 14), axis.text.x = element_text(angle=45, hjust = 1, size = 12.5),
-#         axis.text.y = element_text(size = 13), legend.key = element_rect(fill = "transparent"))
-# 
-# #
-# # plot(means.list.BAET$mean.abund[300:500], means.list.BAET$mean.abund[301:501], type = "b", xlab = "Nt", ylab = "Nt+1")
-# #
-# # ggplot(data = NULL, mapping = aes(x = temps$dts, y = Total.N[2:2003]/10000))+
-# #   geom_line(show.legend = FALSE) +
-# #   ylab('Baetis spp. Abundance/Reproductive Limit') +
-# #   xlab(" ")
-# plot(temp$dts[90:131], temp$Temperature[90:131], col = "red", type = "l", xlab = "Time", ylab = "Temperature C")
-# 

@@ -36,7 +36,7 @@ registerDoParallel(cl)
 
 # Parallel computation for hydropeaking scenarios
 results <- foreach(hyd = 1:length(hydropeak), .combine = rbind) %dopar% {
-  set.seed(123 + hyd) # Ensure reproducibility
+  set.seed(123 + hyd) 
   
   # Model sizes
   sizes <- BAETmodel(flow.data = flows$Discharge, temp.data = temps, baselineK = 5000, disturbanceK = 40000, Qmin = 0.1, extinct = 50, iteration = 1000, peaklist = hydropeak[hyd], peakeach = length(temps$Temperature), stage_output = "size")
