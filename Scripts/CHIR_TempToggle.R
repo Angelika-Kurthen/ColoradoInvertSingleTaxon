@@ -62,10 +62,7 @@ for (te in 1:length(temp_seq)){
   s1sYr <- aggregate(V1 ~ V2, data = s1ss, FUN = sum, na.rm = TRUE)
   s2sYr <- aggregate(V1 ~ V2, data = s2ss, FUN = sum, na.rm = TRUE)
   s3sYr <- aggregate(V1 ~ V2, data = s3ss, FUN = sum, na.rm = TRUE)
-  
-  # add all stages together to get average annual biomass (aka secondary production)
-  #Yrprod[hyd] <- sum(mean(c(s1sYr$V1, s2sYr$V1, s3sYr$V1), na.rm = T))
-  
+
   # average annual biomass of only stage 3 (emergent adults)
   S3Yrprod[te] <- mean(s3sYr$V1, na.rm = T)
   S3Yrprod_sd[te] <- sd( s3sYr$V1, na.rm = T)
@@ -86,47 +83,3 @@ CHIR_te_size <- as.data.frame(cbind(temp_seq, sizemeans, sizesd, rep("CHIR", len
 
 # compile annual production biomass data
 CHIR_te_yrprod <- as.data.frame(cbind(temp_seq, S3Yrprod, S3Yrprod_sd, rep("CHIR", length(sizemeans))))
-# 
-# ggplot(data = CHIR_hyd_means, aes(x = hydropeak,  y = means, group = 1, color = "CHIR")) +
-#   geom_ribbon(aes(ymin = means - sd,
-#                   ymax = means + sd),
-#               colour = 'transparent',
-#               alpha = .15,
-#               show.legend = T) +
-#   geom_point(show.legend = T, linewidth = 1, alpha = 0.8) +
-#   #geom_line(data = flow.magnitude, aes(x = as.Date(dts), y = X_00060_00003), color = "blue") +
-#   #geom_line(data = temps, aes(x = as.Date(dts), y = Temperature*1000), color = "green")+
-#   #coord_cartesian(ylim = c(0,6000)) +S1 and S2 (inds/m2)
-#   ylab('CHIR spp. Abund.') +
-#   xlab("")+
-#   labs(colour=" ")+
-#   theme_bw()+
-#   scale_color_manual(values = colors)+
-#   #scale_y_continuous(
-#   # sec.axis = sec_axis(~., name="CHIRidae Larvae (inds/m2)"
-#   # ))+
-#   theme(text = element_text(size = 13), axis.text.x = element_text(angle=45, hjust = 1, size = 12.5), 
-#         axis.text.y = element_text(size = 13), )
-
-
-# ggplot(data = CHIR_hyd_size, aes(x = hydropeak,  y = sizemeans, group = 1, color = "CHIR")) +
-#   geom_ribbon(aes(ymin = sizemeans - sizesd,
-#                   ymax = sizemeans + sizesd),
-#               colour = 'transparent',
-#               alpha = .15,
-#               show.legend = T) +
-#   geom_line(show.legend = T, linewidth = 1, alpha = 0.8) +
-#   #geom_line(data = flow.magnitude, aes(x = as.Date(dts), y = X_00060_00003), color = "blue") +
-#   #geom_line(data = temps, aes(x = as.Date(dts), y = Temperature*1000), color = "green")+
-#   #coord_cartesian(ylim = c(0,6000)) +S1 and S2 (inds/m2)
-#   ylab('CHIR spp. Biomass (mg)') +
-#   xlab("")+
-#   labs(colour=" ")+
-#   theme_bw()+
-#   scale_color_manual(values = colors)+
-#   #scale_y_continuous(
-#   # sec.axis = sec_axis(~., name="CHIRidae Larvae (inds/m2)"
-#   # ))+
-#   theme(text = element_text(size = 13), axis.text.x = element_text(angle=45, hjust = 1, size = 12.5), 
-#         axis.text.y = element_text(size = 13), )
-# 

@@ -1,5 +1,5 @@
 ##########################
-# CHIRis 1 sp model
+# CHIR 1 sp model
 ###########################
 
 
@@ -11,6 +11,7 @@ library(dplyr)
 library(ggplot2)
 # data retrieval tool from USGS
 library(dataRetrieval)
+
 CHIRmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extinct, iteration, peaklist = NULL, peakeach = NULL, stage_output = "all"){
   
   # set up model
@@ -76,9 +77,6 @@ CHIRmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
     K = Kb # need to reset K for each iteration
     
     # pull random values from a uniform distribution 
-    
-    #output.N.list[1,1:3, iter] <- c(1166.201, 1041.528, 1417.288)
-    
     output.N.list[1,1:3, iter] <- runif(3, min = 1, max = (0.3*K))
     
     # we often want to look at different parameter values after we run code, so we create some lists
@@ -111,12 +109,6 @@ CHIRmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       # Calculate how many timesteps emerging adults have matured
       t <- t
       emergetime <- append(emergetime, back.count.degreedays(t, 600, degreedays)) # value from Ali et al 1985
-      #   if (t < 7){
-      #     development <- append(development, delta[t-1]*(MaturationRate(devtime(temps$Temperature[t-1])/14)))
-      #   } else {
-      #   development <- append(development, development[t-delta[t]]*((MaturationRate(devtime(temps$Temperature[t-1])/14))/(MaturationRate(devtime(temps$Temperature[t-delta[t]])/14))))
-      #   }
-      # }
       #---------------------------------------------------------
       # Calculate fecundity per adult
       
@@ -161,7 +153,7 @@ CHIRmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       # using survivals inspired by Thornton 1975 (lots of tests, survivals in the 70% range is reasonable since we don't know exact ph and salinity)
       
       # development measures
-      # in this function, we assume that if below the min temp threshold (9) slow maturation
+      # in this function, we assume that if below the min temp threshold (5) slow maturation
       # if above the max temp threshold (30), no one remains more than 1 timestep in each stage (fast maturation, small growth)
       
       if (5 > temps$Temperature[t-1]) {
@@ -210,8 +202,6 @@ CHIRmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       output.N.list[t, 1, iter] <- flood.mortality(output.N.list[t, 1, iter], k, h, Q[t-1], Qmin)
       #s2Qt
       output.N.list[t,2,iter] <- flood.mortality(output.N.list[t,2,iter], k, h, Q[t-1], Qmin)
-      
-      #output.N.list[t,3,iter] <- flood.mortality(output.N.list[t,3,iter], k, h, Q[t-1], Qmin)
       
       flowmortlist <- append(flowmortlist, flood.mortality(1, k, h, Q[t-1], Qmin))
       

@@ -34,12 +34,7 @@ surv.df.CHIR <- flow.surv.rate(surv.fit.CHIR$m$getPars()[2] , surv.fit.CHIR$m$ge
 # Calculate Temperature Dependent Survival
 CHIRSurvRate <- read_excel("ColoradoInvertSingleTaxon/Data/VitalRates.xlsx", sheet = "Chiro Survival")
 CHIRSurvRate <- as.data.frame(CHIRSurvRate)
-# TempSurv_CHIR <- function(n){
-#     a <- -0.03178*n^2+  1.20308*n -9.25551 
-#     return(inv.logit(a))
-#  }
 
-#THIS IS THE ONE
 TempSurv_CHIR <- function(n){
        a <- -2.164e-04*n^4 + 1.582e-02*n^3 -4.134e-01*n^2+  4.657*n -1.864e+01
   return(inv.logit(a))
