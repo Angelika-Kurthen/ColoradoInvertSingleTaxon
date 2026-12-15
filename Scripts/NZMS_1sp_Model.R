@@ -26,20 +26,6 @@ library(dataRetrieval)
 # library(dataRetrieval, lib.loc = "/home/ib/kurthena/R_libs/4.2.1")
 source("ColoradoInvertSingleTaxon/Scripts/1spFunctions.R")
 source("ColoradoInvertSingleTaxon/Scripts/NZMS_shell_length_fecundity.R")
-# #read in flow data from USGS gauge at Lees Ferry, AZ between 1985 to the end of the last water year
-# temp <- readNWISdv("09380000", "00010", "2007-10-01", "2021-09-30")
-# temps <- average.yearly.temp(temp, "X_00010_00003", "Date")
-# 
-# 
-# n <- 77
-# # qr is the temp ramps I want to increase the average Lees Ferry temp by 
-# # how many years I want each temp ramp to last
-# qr <- 0
-# r <- 77
-# 
-# temps <- rep.avg.year(temps, n, change.in.temp = qr, years.at.temp = r)
-# discharge <- rep(0.1, times = length(temps$Temperature))
-# #temps$Temperature <- rep(12, times = length(temps$dts))
 
 NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extinct, iteration, peaklist = NULL, peakeach = NULL){
   # source functions
@@ -78,8 +64,6 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
   P2 = 13/14
   P3 = 6/7 
   
-  
-  
   # want to run this for one year, in 14 day timesteps 
   timestep <- seq(2, (length(temps$Temperature) + 1), by = 1)
   
@@ -95,9 +79,8 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
   
   # create list of arrays w/ abundance data for each spp
   reparray <- array(0,
-                    
-                    dim = c(length(timestep) + 1, 3, iterations),
-                    dimnames = list(1:(length(timestep)+1), c("S1", "S2", "S3"), 1:iterations)
+    dim = c(length(timestep) + 1, 3, iterations),
+    dimnames = list(1:(length(timestep)+1), c("S1", "S2", "S3"), 1:iterations)
   )
   
   output.N.list <- reparray
@@ -118,7 +101,6 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
     
     K = Kb # need to reset K for each iteration
     # we can pull random values  
-    #output.N.list[1,1:3, iter]<- rnbinom(3, size = 6020.175, mu = 35.11555 )/3
     output.N.list[1,1:3, iter] <- runif(3, min = 1, max = (0.3*K))
     # we often want to look at different parameter values after we run code, so we create some lists
     # list to input Ks
@@ -150,9 +132,6 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       #temps
       # fecundities estimated from McKenzie et al. 2013 - reduced fecundity above 24 C and below 9 C. 
       # optimal temp between 16 and 19 C, but we don't really have parameterization for that
-      # F2 <- -0.209*(temps$Temperature[t-1])^2 + 7.32*temps$Temperature[t-1] - 48.936
-      # F3 <- -0.563*(temps$Temperature[t-1])^2 + 19.708*temps$Temperature[t-1] -131.764
-      
       F2 <- 8.87473 * (-0.0001427 *(temps$Temperature[t-1] - 17.5)^4 + 1) *  hydropeaking.mortality(lower = 0, upper = 1, h = hp[t-1])
       
       F3 <-  27.89665 *(-0.0001427 * (temps$Temperature[t-1] - 17.5)^4 + 1) * hydropeaking.mortality(lower = 0, upper = 1, h = hp[t-1])
@@ -163,10 +142,7 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       if (F3 < 0){
         F3 <- 0
       }
-      #       F2 <- *
-      #       F3 <- 
-      # other fecundity options (0.35, 3.78, 14.6, 22.1)
-      #
+      
       #---------------------------------------------------
       # Calculate the disturbance magnitude-K relationship
       # Sets to 0 if below the Qmin
@@ -181,7 +157,6 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       Klist <- append(Klist, K)
       #---------------------------------------------
       # Calculate effect of density dependnce on fecundity 
-      
       # Logistic Density Dependence on Fecundity via Rogosch et al. Fish Model
       F2 <- Logistic.Dens.Dependence(F2, K, Total.N[t-1, iter])  
       F3 <- Logistic.Dens.Dependence(F3, K, Total.N[t-1, iter]) 
@@ -213,8 +188,6 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
       P1 = (1-(1/stageduration1)) *TempSurvival[t-1]
       P2 = (1-(1/stageduration2)) *TempSurvival[t-1]
       P3 = (1-(1/7))*TempSurvival[t-1]
-      
-      
       
       #-----------------------------------------------
       # Create Lefkovitch Matrix
@@ -262,6 +235,4 @@ NZMSmodel <- function(flow.data, temp.data, baselineK, disturbanceK, Qmin, extin
   }
   return(output.N.list)
   return(sizelist)
-  #return(Flist)
-  #return(Klist)
 }
